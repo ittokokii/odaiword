@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>お題ワード</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161925;
+      --accent: #85d1ff;
+      --text: #e8eef5;
+      --muted: #9fb3c8;
+      --danger: #ff7a7a;
+    }
+    body { margin: 0; font-family: sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { width: min(600px, 94vw); margin: 20px auto; }
+    .card { background: var(--panel); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .btn { border: none; border-radius: 12px; padding: 12px 16px; font-size: 18px; font-weight: bold; cursor: pointer; }
+    .btn.main { background: var(--accent); color: #111; }
+    .btn.reset { background: var(--danger); color: #111; margin-left: 8px; }
+    .big { font-size: 28px; text-align: center; padding: 20px; background:#0c1320; border-radius: 12px; margin: 10px 0; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 6px 0; border-bottom: 1px solid #2c3344; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <h2>お題ワード</h2>
+      <div>
+        <label><input type="radio" name="category" value="food" checked>料理</label>
+        <label><input type="radio" name="category" value="daily">日用品・文房具</label>
+        <label><input type="radio" name="category" value="appliance">家電</label>
+      </div>
+      <div id="result" class="big">ここに表示</div>
+      <button id="btnRoll" class="btn main">ワードを取得</button>
+      <button id="btnReset" class="btn reset">リセット</button>
+    </section>
+
+    <section class="card">
+      <h3>履歴</h3>
+      <ul id="history"></ul>
+    </section>
+  </div>
+
+  <script>
+    // ===================== ガチャ単語設定 =====================
+    const wordSets = {
+      food: [
+        "ひつまぶし","唐揚げ","お好み焼き","もんじゃ焼き","コロッケ","メンチカツ","おでん","ちらし寿司","グラタン"
+      ],
+      daily: [
+        "石鹸","ぬいぐるみ","ふせん","万年筆","爪切り","ハンカチ"
+      ],
+      appliance: [
+        "冷蔵庫","電子レンジ","ロボット掃除機","パソコン","アイロン","加湿器",
+      ]
+    };
+
+    let pool = [];
+    let history = [];
+    let currentCategory = "food";
+
+    function buildWeighted(items) {
+      const arr = [];
+      for (const line of items) {
+        const m = line.match(/^(.*?)(?:\|(\d+))?$/);
+        if (!m) continue;
+        const w = m[1].trim();
+        const wt = Math.max(1, parseInt(m[2] || '1', 10));
+        for (let i=0; i<wt; i++) arr.push(w);
+      }
+      return arr;
+    }
+
+    function initPool() {
+      pool = buildWeighted(wordSets[currentCategory]);
+    }
+
+    function draw() {
+      if (pool.length === 0) initPool();
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      document.getElementById('result').textContent = pick;
+      history.unshift(pick);
+      updateHistory();
+      pool = pool.filter(w => w !== pick);
+    }
+
+    function updateHistory() {
+      const ul = document.getElementById('history');
+      ul.innerHTML = '';
+      history.forEach(h => {
+        const li = document.createElement('li');
+        li.textContent = h;
+        ul.appendChild(li);
+      });
+    }
+
+    function reset() {
+      initPool();
+      document.getElementById('result').textContent = 'ここに表示';
+      history = [];
+      updateHistory();
+    }
+
+    // カテゴリ変更時
+    document.querySelectorAll('input[name="category"]').forEach(radio => {
+      radio.addEventListener('change', e => {
+        currentCategory = e.target.value;
+        reset();
+      });
+    });
+
+    document.getElementById('btnRoll').addEventListener('click', draw);
+    document.getElementById('btnReset').addEventListener('click', reset);
+
+    // 初期化
+    initPool();
+  </script>
+</body>
+</html>
